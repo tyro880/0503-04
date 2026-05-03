@@ -44,4 +44,4 @@ export const COLORS = {
   PLAYER_2: '#4ECDC4',
 };
 
-export const SERVER_URL = 'http://localhost:3002';
+export const SERVER_URL = 'http://localhost:3003';

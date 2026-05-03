@@ -14,17 +14,40 @@ import {
 } from './constants';
 
 function App() {
-  const { gameState, playerNumber, connected, gameFull, connect } = useGame();
+  const { gameState, playerNumber, connected, gameFull, connect, reset } = useGame();
   const [showStart, setShowStart] = useState(true);
+  const [showGameOver, setShowGameOver] = useState(false);
+  const [gameOverMessage, setGameOverMessage] = useState('');
 
   useEffect(() => {
     if (connected) {
       setShowStart(false);
+      setShowGameOver(false);
     }
   }, [connected]);
 
+  useEffect(() => {
+    if (gameState && gameState.gameOver && !showGameOver) {
+      setShowGameOver(true);
+      if (gameState.winner === playerNumber) {
+        setGameOverMessage('🎉 你赢了！');
+      } else if (gameState.winner !== null) {
+        setGameOverMessage('💀 你被炸死了！');
+      } else {
+        setGameOverMessage('⚔️ 平局！');
+      }
+    }
+  }, [gameState, playerNumber, showGameOver]);
+
   const handleStart = () => {
+    setShowGameOver(false);
     connect();
+  };
+
+  const handleBackToHome = () => {
+    reset();
+    setShowStart(true);
+    setShowGameOver(false);
   };
 
   if (gameFull) {
@@ -210,6 +233,7 @@ function App() {
         background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
         fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
         padding: '20px',
+        position: 'relative',
       }}
     >
       <h1
@@ -234,7 +258,91 @@ function App() {
         )}
       </h1>
 
-      <GameCanvas gameState={gameState} playerNumber={playerNumber} />
+      <div style={{ position: 'relative' }}>
+        <GameCanvas gameState={gameState} playerNumber={playerNumber} />
+
+        {showGameOver && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '8px',
+              zIndex: 10,
+            }}
+          >
+            <h2
+              style={{
+                color: 'white',
+                fontSize: '36px',
+                marginBottom: '24px',
+                textShadow: '0 2px 8px rgba(0, 0, 0, 0.8)',
+              }}
+            >
+              {gameOverMessage}
+            </h2>
+            <div style={{ display: 'flex', gap: '16px' }}>
+              <button
+                onClick={handleStart}
+                style={{
+                  padding: '14px 32px',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: '#4ECDC4',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(78, 205, 196, 0.4)',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.transform = 'scale(1.05)';
+                  e.target.style.boxShadow = '0 6px 20px rgba(78, 205, 196, 0.6)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.transform = 'scale(1)';
+                  e.target.style.boxShadow = '0 4px 12px rgba(78, 205, 196, 0.4)';
+                }}
+              >
+                🔄 再来一局
+              </button>
+              <button
+                onClick={handleBackToHome}
+                style={{
+                  padding: '14px 32px',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: '#666',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.transform = 'scale(1.05)';
+                  e.target.style.backgroundColor = '#888';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.transform = 'scale(1)';
+                  e.target.style.backgroundColor = '#666';
+                }}
+              >
+                🏠 返回首页
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <GameUI gameState={gameState} playerNumber={playerNumber} />
       <PlayerList gameState={gameState} playerNumber={playerNumber} />

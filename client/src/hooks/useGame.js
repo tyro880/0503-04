@@ -10,8 +10,22 @@ export function useGame() {
   const socketRef = useRef(null);
   const keysRef = useRef({});
 
+  const reset = useCallback(() => {
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+      socketRef.current = null;
+    }
+    setGameState(null);
+    setPlayerNumber(null);
+    setConnected(false);
+    setGameFull(false);
+    keysRef.current = {};
+  }, []);
+
   const connect = useCallback(() => {
     if (socketRef.current) return;
+
+    reset();
 
     const socket = io(SERVER_URL);
     socketRef.current = socket;
@@ -35,11 +49,7 @@ export function useGame() {
     socket.on('game_state', (state) => {
       setGameState(state);
     });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
+  }, [reset]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -83,6 +93,7 @@ export function useGame() {
     connected,
     gameFull,
     connect,
+    reset,
   };
 }
 
