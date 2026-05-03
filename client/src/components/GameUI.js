@@ -4,7 +4,7 @@ import { ITEM_COLORS, ITEM_TYPES } from '../constants';
 function GameUI({ gameState, playerNumber }) {
   if (!gameState || !gameState.players) return null;
 
-  const localPlayer = gameState.players.find((p) => p.number === playerNumber);
+  const localPlayer = gameState.players.find((p) => !p.isAI && p.number === playerNumber);
 
   if (!localPlayer) return null;
 
@@ -115,6 +115,38 @@ function GameUI({ gameState, playerNumber }) {
                 ))}
             </div>
           </div>
+
+          {localPlayer.hasPierce && (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '12px', color: '#aaa', marginBottom: '4px' }}>
+                穿透效果
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '4px',
+                  padding: '4px 12px',
+                  backgroundColor: ITEM_COLORS[ITEM_TYPES.PIERCE],
+                  borderRadius: '6px',
+                  animation: 'pulse 1s infinite',
+                }}
+              >
+                <span style={{ fontSize: '18px' }}>💜</span>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                    color: 'white',
+                    textShadow: '0 1px 2px rgba(0,0,0,0.5)',
+                  }}
+                >
+                  下一次穿透
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div

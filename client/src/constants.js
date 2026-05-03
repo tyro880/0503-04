@@ -20,12 +20,14 @@ export const ITEM_TYPES = {
   SPEED: 'speed',
   BOMB: 'bomb',
   RANGE: 'range',
+  PIERCE: 'pierce',
 };
 
 export const ITEM_COLORS = {
   [ITEM_TYPES.SPEED]: '#FF4444',
   [ITEM_TYPES.BOMB]: '#4488FF',
   [ITEM_TYPES.RANGE]: '#FFCC00',
+  [ITEM_TYPES.PIERCE]: '#9932CC',
 };
 
 export const COLORS = {
@@ -42,6 +44,15 @@ export const COLORS = {
   EXPLOSION_EDGE: '#FF4500',
   PLAYER_1: '#FF6B6B',
   PLAYER_2: '#4ECDC4',
+  AI_1: '#FF9F43',
+  AI_2: '#EE5A24',
+};
+
+export const GAME_OUTCOME = {
+  ONGOING: 'ongoing',
+  WIN: 'win',
+  LOSE: 'lose',
+  DRAW: 'draw',
 };
 
 export const SERVER_URL = 'http://localhost:3003';

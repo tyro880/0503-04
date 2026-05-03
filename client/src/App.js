@@ -11,6 +11,7 @@ import {
   COLORS,
   ITEM_TYPES,
   ITEM_COLORS,
+  GAME_OUTCOME,
 } from './constants';
 
 function App() {
@@ -40,16 +41,15 @@ function App() {
 
     if (myPlayer && !myPlayer.alive && !hasShownDeath && !showGameOver) {
       setHasShownDeath(true);
-      setShowGameOver(true);
-      setGameOverMessage('💀 你已被淘汰');
     }
 
     if (gameState.gameOver && !showGameOver) {
       setShowGameOver(true);
-      if (gameState.winner === playerNumber) {
-        setGameOverMessage('🎉 你赢了！');
-      } else if (gameState.winner !== null) {
-        setGameOverMessage('💀 你被炸死了！');
+      setHasShownDeath(true);
+      if (gameState.outcome === GAME_OUTCOME.WIN) {
+        setGameOverMessage('🎉 胜利！');
+      } else if (gameState.outcome === GAME_OUTCOME.LOSE) {
+        setGameOverMessage('💀 失败！');
       } else {
         setGameOverMessage('⚔️ 平局！');
       }
@@ -206,6 +206,17 @@ function App() {
                   />
                   <span>黄瓶 - 范围+1</span>
                 </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div
+                    style={{
+                      width: '16px',
+                      height: '16px',
+                      backgroundColor: ITEM_COLORS[ITEM_TYPES.PIERCE],
+                      borderRadius: '50%',
+                    }}
+                  />
+                  <span>紫瓶 - 穿透土墙</span>
+                </div>
               </div>
             </div>
             <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
@@ -288,7 +299,7 @@ function App() {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              backgroundColor: 'rgba(0, 0, 0, 0.85)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -300,95 +311,51 @@ function App() {
             <h2
               style={{
                 color: 'white',
-                fontSize: '36px',
-                marginBottom: '24px',
+                fontSize: '48px',
+                marginBottom: '16px',
                 textShadow: '0 2px 8px rgba(0, 0, 0, 0.8)',
               }}
             >
               {gameOverMessage}
             </h2>
-            {hasShownDeath ? (
-              <div>
-                <button
-                  onClick={handleBackToHome}
-                  style={{
-                    padding: '14px 48px',
-                    fontSize: '16px',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: '#FF6B6B',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(255, 107, 107, 0.4)',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = 'scale(1.05)';
-                    e.target.style.boxShadow = '0 6px 20px rgba(255, 107, 107, 0.6)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = 'scale(1)';
-                    e.target.style.boxShadow = '0 4px 12px rgba(255, 107, 107, 0.4)';
-                  }}
-                >
-                  🏠 返回首页
-                </button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: '16px' }}>
-                <button
-                  onClick={handleStart}
-                  style={{
-                    padding: '14px 32px',
-                    fontSize: '16px',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: '#4ECDC4',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(78, 205, 196, 0.4)',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = 'scale(1.05)';
-                    e.target.style.boxShadow = '0 6px 20px rgba(78, 205, 196, 0.6)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = 'scale(1)';
-                    e.target.style.boxShadow = '0 4px 12px rgba(78, 205, 196, 0.4)';
-                  }}
-                >
-                  🔄 再来一局
-                </button>
-                <button
-                  onClick={handleBackToHome}
-                  style={{
-                    padding: '14px 32px',
-                    fontSize: '16px',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: '#666',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = 'scale(1.05)';
-                    e.target.style.backgroundColor = '#888';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = 'scale(1)';
-                    e.target.style.backgroundColor = '#666';
-                  }}
-                >
-                  🏠 返回首页
-                </button>
-              </div>
-            )}
+            <p
+              style={{
+                color: '#aaa',
+                fontSize: '16px',
+                marginBottom: '32px',
+              }}
+            >
+              {gameState?.outcome === GAME_OUTCOME.WIN
+                ? '你消灭了所有敌人！'
+                : gameState?.outcome === GAME_OUTCOME.LOSE
+                ? '你被敌人消灭了...'
+                : '同归于尽！'}
+            </p>
+            <button
+              onClick={handleBackToHome}
+              style={{
+                padding: '16px 64px',
+                fontSize: '18px',
+                fontWeight: 'bold',
+                color: 'white',
+                backgroundColor: '#FF6B6B',
+                border: 'none',
+                borderRadius: '12px',
+                cursor: 'pointer',
+                boxShadow: '0 4px 16px rgba(255, 107, 107, 0.4)',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.transform = 'scale(1.05)';
+                e.target.style.boxShadow = '0 6px 24px rgba(255, 107, 107, 0.6)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.transform = 'scale(1)';
+                e.target.style.boxShadow = '0 4px 16px rgba(255, 107, 107, 0.4)';
+              }}
+            >
+              🏠 返回首页
+            </button>
           </div>
         )}
       </div>

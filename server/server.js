@@ -17,7 +17,7 @@ const io = new Server(server, {
 
 let game = new Game();
 let playerCount = 0;
-const MAX_PLAYERS = 2;
+const MAX_PLAYERS = 1;
 
 function resetGame() {
   console.log('Resetting game state...');
@@ -27,19 +27,23 @@ function resetGame() {
   playerCount = 0;
 }
 
+function initializeGameWithAIs() {
+  game.initializeAIs();
+  console.log('Initialized with 2 AI players');
+}
+
 io.on('connection', (socket) => {
   console.log('A player connected:', socket.id);
 
-  if (game.gameOver || playerCount >= MAX_PLAYERS) {
-    if (playerCount >= MAX_PLAYERS && !game.gameOver) {
-      socket.emit('game_full');
-      socket.disconnect();
-      return;
-    }
+  if (playerCount >= MAX_PLAYERS && !game.gameOver) {
+    socket.emit('game_full');
+    socket.disconnect();
+    return;
   }
 
   if (game.gameOver || playerCount === 0) {
     resetGame();
+    initializeGameWithAIs();
   }
 
   playerCount++;

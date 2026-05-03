@@ -20,12 +20,14 @@ const ITEM_TYPES = {
   SPEED: 'speed',
   BOMB: 'bomb',
   RANGE: 'range',
+  PIERCE: 'pierce',
 };
 
 const ITEM_COLORS = {
   [ITEM_TYPES.SPEED]: '#FF4444',
   [ITEM_TYPES.BOMB]: '#4488FF',
   [ITEM_TYPES.RANGE]: '#FFCC00',
+  [ITEM_TYPES.PIERCE]: '#9932CC',
 };
 
 const COLORS = {
@@ -42,10 +44,28 @@ const COLORS = {
   EXPLOSION_EDGE: '#FF4500',
   PLAYER_1: '#FF6B6B',
   PLAYER_2: '#4ECDC4',
+  AI_1: '#FF9F43',
+  AI_2: '#EE5A24',
 };
 
 const GAME_TICK_RATE = 60;
 const GAME_TICK_INTERVAL = 1000 / GAME_TICK_RATE;
+
+const AI_CONFIG = {
+  INITIAL_SPEED: 2,
+  INITIAL_BOMBS: 1,
+  INITIAL_RANGE: 2,
+  DIRECTION_CHANGE_INTERVAL: { min: 1000, max: 3000 },
+  BOMB_PLACE_INTERVAL: { min: 3000, max: 6000 },
+  IDLE_CHANCE: 0.15,
+};
+
+const GAME_OUTCOME = {
+  ONGOING: 'ongoing',
+  WIN: 'win',
+  LOSE: 'lose',
+  DRAW: 'draw',
+};
 
 module.exports = {
   TILE_SIZE,
@@ -63,4 +83,6 @@ module.exports = {
   COLORS,
   GAME_TICK_RATE,
   GAME_TICK_INTERVAL,
+  AI_CONFIG,
+  GAME_OUTCOME,
 };

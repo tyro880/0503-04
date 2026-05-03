@@ -103,6 +103,9 @@ function GameCanvas({ gameState, playerNumber }) {
         case ITEM_TYPES.RANGE:
           icon = '🔥';
           break;
+        case ITEM_TYPES.PIERCE:
+          icon = '💜';
+          break;
       }
       ctx.fillText(icon, 0, 2);
 
@@ -207,14 +210,32 @@ function GameCanvas({ gameState, playerNumber }) {
     });
   }, []);
 
+  const getPlayerColor = (player) => {
+    if (player.isAI) {
+      return player.number === 1 ? COLORS.AI_1 : COLORS.AI_2;
+    }
+    return player.number === 1 ? COLORS.PLAYER_1 : COLORS.PLAYER_2;
+  };
+
+  const getPlayerLabel = (player) => {
+    if (player.isAI) {
+      return `AI${player.number}`;
+    }
+    return `P${player.number}`;
+  };
+
   const drawPlayers = useCallback((ctx, players, playerNum) => {
     if (!players || players.length === 0) return;
 
-    players.forEach((player) => {
+    const humans = players.filter((p) => !p.isAI);
+    const ais = players.filter((p) => p.isAI);
+    const allPlayers = [...humans, ...ais];
+
+    allPlayers.forEach((player) => {
       if (!player.alive) return;
 
-      const isLocalPlayer = player.number === playerNum;
-      const color = player.number === 1 ? COLORS.PLAYER_1 : COLORS.PLAYER_2;
+      const isLocalPlayer = !player.isAI && player.number === playerNum;
+      const color = getPlayerColor(player);
       const radius = TILE_SIZE * 0.35;
 
       ctx.save();
@@ -250,11 +271,11 @@ function GameCanvas({ gameState, playerNumber }) {
       ctx.arc(radius * 0.25, -radius * 0.1, radius * 0.1, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = `bold ${radius * 0.6}px Arial`;
+      ctx.font = `bold ${radius * 0.5}px Arial`;
       ctx.fillStyle = 'white';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`P${player.number}`, 0, radius * 0.3);
+      ctx.fillText(getPlayerLabel(player), 0, radius * 0.3);
 
       ctx.restore();
     });
