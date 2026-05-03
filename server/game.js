@@ -157,7 +157,7 @@ class Game {
   }
 
   getPlayerCollisionBox(x, y) {
-    const size = TILE_SIZE * 0.8;
+    const size = TILE_SIZE * 0.95;
     return {
       left: x - size / 2,
       right: x + size / 2,
@@ -193,29 +193,22 @@ class Game {
     return { blocked: false };
   }
 
-  snapToGrid(player, dx, dy) {
-    const currentTileX = Math.floor(player.x / TILE_SIZE);
-    const currentTileY = Math.floor(player.y / TILE_SIZE);
-    const tileCenterX = currentTileX * TILE_SIZE + TILE_SIZE / 2;
-    const tileCenterY = currentTileY * TILE_SIZE + TILE_SIZE / 2;
+  getCurrentTile(player) {
+    return {
+      x: Math.floor(player.x / TILE_SIZE),
+      y: Math.floor(player.y / TILE_SIZE),
+    };
+  }
 
-    const snapThreshold = TILE_SIZE * 0.15;
-
-    if (dx !== 0 && dy === 0) {
-      const distToCenterY = Math.abs(player.y - tileCenterY);
-      if (distToCenterY < snapThreshold + Math.abs(dx)) {
-        player.y = tileCenterY;
-      }
-    } else if (dy !== 0 && dx === 0) {
-      const distToCenterX = Math.abs(player.x - tileCenterX);
-      if (distToCenterX < snapThreshold + Math.abs(dy)) {
-        player.x = tileCenterX;
-      }
-    }
+  getTileCenter(tileX, tileY) {
+    return {
+      x: tileX * TILE_SIZE + TILE_SIZE / 2,
+      y: tileY * TILE_SIZE + TILE_SIZE / 2,
+    };
   }
 
   updatePlayers(dt) {
-    const playerSize = TILE_SIZE * 0.8;
+    const playerSize = TILE_SIZE * 0.95;
 
     for (const player of this.players.values()) {
       if (!player.alive) continue;
@@ -233,7 +226,17 @@ class Game {
         dy *= factor;
       }
 
-      this.snapToGrid(player, dx, dy);
+      const currentTile = this.getCurrentTile(player);
+      const tileCenter = this.getTileCenter(currentTile.x, currentTile.y);
+
+      if (dx !== 0 && dy === 0) {
+        player.y = tileCenter.y;
+      } else if (dy !== 0 && dx === 0) {
+        player.x = tileCenter.x;
+      }
+
+      let canMoveX = false;
+      let canMoveY = false;
 
       if (dx !== 0) {
         const newX = player.x + dx;
@@ -241,9 +244,9 @@ class Game {
         const collision = this.checkWallCollision(testBox);
 
         if (!collision.blocked) {
+          canMoveX = true;
           player.x = newX;
         } else {
-          const tileCenterX = collision.tileX * TILE_SIZE + TILE_SIZE / 2;
           if (dx > 0) {
             player.x = collision.tileX * TILE_SIZE - playerSize / 2;
           } else {
@@ -258,14 +261,26 @@ class Game {
         const collision = this.checkWallCollision(testBox);
 
         if (!collision.blocked) {
+          canMoveY = true;
           player.y = newY;
         } else {
-          const tileCenterY = collision.tileY * TILE_SIZE + TILE_SIZE / 2;
           if (dy > 0) {
             player.y = collision.tileY * TILE_SIZE - playerSize / 2;
           } else {
             player.y = (collision.tileY + 1) * TILE_SIZE + playerSize / 2;
           }
+        }
+      }
+
+      if (dx !== 0 && dy === 0) {
+        const newTile = this.getCurrentTile(player);
+        if (newTile.x === currentTile.x && !canMoveX) {
+          player.y = tileCenter.y;
+        }
+      } else if (dy !== 0 && dx === 0) {
+        const newTile = this.getCurrentTile(player);
+        if (newTile.y === currentTile.y && !canMoveY) {
+          player.x = tileCenter.x;
         }
       }
 
