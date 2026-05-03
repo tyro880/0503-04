@@ -105,5 +105,9 @@ function getDirectionFromKeys(keys) {
   if (keys['KeyA'] || keys['ArrowLeft']) direction.x = -1;
   if (keys['KeyD'] || keys['ArrowRight']) direction.x = 1;
 
+  if (direction.x !== 0 && direction.y !== 0) {
+    return { x: 0, y: 0 };
+  }
+
   return direction;
 }

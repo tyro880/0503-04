@@ -336,43 +336,8 @@ class Game {
           }
         }
       } else {
-        const factor = 1 / Math.sqrt(2);
-        const diagonalSpeed = speed * factor;
-        
-        const distToCenter = Math.sqrt(
-          Math.pow(player.x - tileCenterX, 2) + 
-          Math.pow(player.y - tileCenterY, 2)
-        );
-        
-        if (distToCenter < 1) {
-          const targetTileX = direction.x > 0 ? currentTileX + 1 : currentTileX - 1;
-          const targetTileY = direction.y > 0 ? currentTileY + 1 : currentTileY - 1;
-          
-          const canMoveX = this.canEnterTile(targetTileX, currentTileY, player.id);
-          const canMoveY = this.canEnterTile(currentTileX, targetTileY, player.id);
-          
-          if (canMoveX) {
-            moveX = direction.x * diagonalSpeed;
-          }
-          if (canMoveY) {
-            moveY = direction.y * diagonalSpeed;
-          }
-        } else {
-          const toCenterX = tileCenterX - player.x;
-          const toCenterY = tileCenterY - player.y;
-          
-          const distX = Math.abs(toCenterX);
-          const distY = Math.abs(toCenterY);
-          
-          if (distX > 0) {
-            const moveAmountX = Math.min(diagonalSpeed, distX);
-            player.x += Math.sign(toCenterX) * moveAmountX;
-          }
-          if (distY > 0) {
-            const moveAmountY = Math.min(diagonalSpeed, distY);
-            player.y += Math.sign(toCenterY) * moveAmountY;
-          }
-        }
+        this.snapToTileCenter(player);
+        continue;
       }
 
       if (moveX !== 0) {
@@ -417,6 +382,14 @@ class Game {
           player.y = newY;
         }
       }
+
+      const minX = TILE_SIZE / 2;
+      const maxX = (MAP_WIDTH - 1) * TILE_SIZE + TILE_SIZE / 2;
+      const minY = TILE_SIZE / 2;
+      const maxY = (MAP_HEIGHT - 1) * TILE_SIZE + TILE_SIZE / 2;
+
+      player.x = Math.max(minX, Math.min(maxX, player.x));
+      player.y = Math.max(minY, Math.min(maxY, player.y));
 
       this.checkItemPickup(player);
       this.checkPlayerExplosion(player);
