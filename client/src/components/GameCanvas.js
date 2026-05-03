@@ -212,14 +212,14 @@ function GameCanvas({ gameState, playerNumber }) {
 
   const getPlayerColor = (player) => {
     if (player.isAI) {
-      return player.number === 1 ? COLORS.AI_1 : COLORS.AI_2;
+      return player.aiIndex === 1 ? COLORS.AI_1 : COLORS.AI_2;
     }
     return player.number === 1 ? COLORS.PLAYER_1 : COLORS.PLAYER_2;
   };
 
   const getPlayerLabel = (player) => {
     if (player.isAI) {
-      return `AI${player.number}`;
+      return `AI${player.aiIndex}`;
     }
     return `P${player.number}`;
   };

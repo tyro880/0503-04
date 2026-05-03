@@ -35,6 +35,16 @@ class Game {
     this.explodedBombIds = new Set();
   }
 
+  isSafeSpawn(tx, ty) {
+    if (tx < 1 || tx >= MAP_WIDTH - 1 || ty < 1 || ty >= MAP_HEIGHT - 1) {
+      return false;
+    }
+    if (tx % 2 === 0 && ty % 2 === 0) {
+      return false;
+    }
+    return true;
+  }
+
   generateMap() {
     const map = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -50,7 +60,13 @@ class Game {
           (x === 2 && y === 1) ||
           (x === MAP_WIDTH - 2 && y === MAP_HEIGHT - 2) ||
           (x === MAP_WIDTH - 2 && y === MAP_HEIGHT - 3) ||
-          (x === MAP_WIDTH - 3 && y === MAP_HEIGHT - 2)
+          (x === MAP_WIDTH - 3 && y === MAP_HEIGHT - 2) ||
+          (x === MAP_WIDTH - 2 && y === 1) ||
+          (x === MAP_WIDTH - 2 && y === 2) ||
+          (x === MAP_WIDTH - 3 && y === 1) ||
+          (x === 1 && y === MAP_HEIGHT - 2) ||
+          (x === 1 && y === MAP_HEIGHT - 3) ||
+          (x === 2 && y === MAP_HEIGHT - 2)
         ) {
           row.push(TILE_TYPES.EMPTY);
         } else {
@@ -90,19 +106,11 @@ class Game {
     return player;
   }
 
-  addAIPlayer(aiId, aiNumber) {
-    let spawnX, spawnY;
-    if (aiNumber === 1) {
-      spawnX = MAP_WIDTH - 2;
-      spawnY = 1;
-    } else {
-      spawnX = 1;
-      spawnY = MAP_HEIGHT - 2;
-    }
-
+  addAIPlayer(aiId, aiIndex, spawnX, spawnY) {
     const ai = {
       id: aiId,
-      number: aiNumber,
+      number: 100 + aiIndex,
+      aiIndex: aiIndex,
       isAI: true,
       x: spawnX * TILE_SIZE + TILE_SIZE / 2,
       y: spawnY * TILE_SIZE + TILE_SIZE / 2,
@@ -133,8 +141,8 @@ class Game {
   }
 
   initializeAIs() {
-    this.addAIPlayer('ai_1', 1);
-    this.addAIPlayer('ai_2', 2);
+    this.addAIPlayer('ai_1', 1, MAP_WIDTH - 2, 1);
+    this.addAIPlayer('ai_2', 2, 1, MAP_HEIGHT - 2);
   }
 
   removePlayer(socketId) {
@@ -822,6 +830,7 @@ class Game {
       allPlayers.push({
         id: a.id,
         number: a.number,
+        aiIndex: a.aiIndex,
         isAI: true,
         x: a.x,
         y: a.y,
