@@ -31,7 +31,7 @@ function App() {
 
   const getMyPlayer = () => {
     if (!gameState || !gameState.players) return null;
-    return gameState.players.find((p) => p.number === playerNumber);
+    return gameState.players.find((p) => !p.isAI && p.number === playerNumber);
   };
 
   useEffect(() => {

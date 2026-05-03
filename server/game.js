@@ -141,8 +141,46 @@ class Game {
   }
 
   initializeAIs() {
-    this.addAIPlayer('ai_1', 1, MAP_WIDTH - 2, 1);
-    this.addAIPlayer('ai_2', 2, 1, MAP_HEIGHT - 2);
+    const spawnPositions = [
+      { x: MAP_WIDTH - 2, y: 1 },
+      { x: 1, y: MAP_HEIGHT - 2 },
+      { x: MAP_WIDTH - 2, y: MAP_HEIGHT - 2 },
+    ];
+
+    let aiIndex = 1;
+    for (const pos of spawnPositions) {
+      if (aiIndex > 2) break;
+
+      if (this.isWalkable(pos.x, pos.y)) {
+        const ai = this.addAIPlayer(`ai_${aiIndex}`, aiIndex, pos.x, pos.y);
+        this.decideAIDirection(ai);
+        aiIndex++;
+      }
+    }
+
+    if (aiIndex <= 2) {
+      for (let x = 1; x < MAP_WIDTH - 1 && aiIndex <= 2; x++) {
+        for (let y = 1; y < MAP_HEIGHT - 1 && aiIndex <= 2; y++) {
+          if (this.isWalkable(x, y)) {
+            const isOccupied = Array.from(this.players.values()).some((p) => {
+              const px = Math.floor(p.x / TILE_SIZE);
+              const py = Math.floor(p.y / TILE_SIZE);
+              return px === x && py === y;
+            }) || Array.from(this.ais.values()).some((a) => {
+              const ax = Math.floor(a.x / TILE_SIZE);
+              const ay = Math.floor(a.y / TILE_SIZE);
+              return ax === x && ay === y;
+            });
+
+            if (!isOccupied) {
+              const ai = this.addAIPlayer(`ai_${aiIndex}`, aiIndex, x, y);
+              this.decideAIDirection(ai);
+              aiIndex++;
+            }
+          }
+        }
+      }
+    }
   }
 
   removePlayer(socketId) {
@@ -529,39 +567,40 @@ class Game {
     }
   }
 
+  decideAIDirection(ai) {
+    const directions = [
+      { x: 0, y: -1 },
+      { x: 0, y: 1 },
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+    ];
+
+    const currentTileX = Math.floor(ai.x / TILE_SIZE);
+    const currentTileY = Math.floor(ai.y / TILE_SIZE);
+
+    const validDirections = directions.filter((d) => {
+      const targetX = currentTileX + d.x;
+      const targetY = currentTileY + d.y;
+      return this.canEnterTile(targetX, targetY, ai.id);
+    });
+
+    if (Math.random() < AI_CONFIG.IDLE_CHANCE) {
+      ai.direction = { x: 0, y: 0 };
+    } else if (validDirections.length > 0) {
+      const dir = validDirections[Math.floor(Math.random() * validDirections.length)];
+      ai.direction = dir;
+    } else {
+      ai.direction = { x: 0, y: 0 };
+    }
+  }
+
   updateAI(ai, dt) {
     if (!ai.alive) return;
 
     const now = Date.now();
 
     if (now >= ai.nextDirectionChangeTime) {
-      const directions = [
-        { x: 0, y: -1 },
-        { x: 0, y: 1 },
-        { x: -1, y: 0 },
-        { x: 1, y: 0 },
-      ];
-
-      if (Math.random() < AI_CONFIG.IDLE_CHANCE) {
-        ai.direction = { x: 0, y: 0 };
-      } else {
-        const currentTileX = Math.floor(ai.x / TILE_SIZE);
-        const currentTileY = Math.floor(ai.y / TILE_SIZE);
-        
-        const validDirections = directions.filter((d) => {
-          const targetX = currentTileX + d.x;
-          const targetY = currentTileY + d.y;
-          return this.canEnterTile(targetX, targetY, ai.id);
-        });
-
-        if (validDirections.length > 0) {
-          const dir = validDirections[Math.floor(Math.random() * validDirections.length)];
-          ai.direction = dir;
-        } else {
-          ai.direction = { x: 0, y: 0 };
-        }
-      }
-
+      this.decideAIDirection(ai);
       ai.nextDirectionChangeTime = now + this.randomInRange(
         AI_CONFIG.DIRECTION_CHANGE_INTERVAL.min,
         AI_CONFIG.DIRECTION_CHANGE_INTERVAL.max
