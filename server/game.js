@@ -142,7 +142,7 @@ class Game {
       }
     }
 
-    const playerSize = TILE_SIZE * 0.85;
+    const playerSize = TILE_SIZE;
     for (const [id, other] of this.players) {
       if (id === ignorePlayerId || !other.alive) continue;
       const dx = x - other.x;
@@ -157,7 +157,7 @@ class Game {
   }
 
   getPlayerCollisionBox(x, y) {
-    const size = TILE_SIZE * 0.95;
+    const size = TILE_SIZE;
     return {
       left: x - size / 2,
       right: x + size / 2,
@@ -175,6 +175,25 @@ class Game {
     return !(box.right <= tileLeft || box.left >= tileRight || box.bottom <= tileTop || box.top >= tileBottom);
   }
 
+  checkBombCollision(box) {
+    for (const bomb of this.bombs) {
+      const bombBox = {
+        left: bomb.x - TILE_SIZE / 2,
+        right: bomb.x + TILE_SIZE / 2,
+        top: bomb.y - TILE_SIZE / 2,
+        bottom: bomb.y + TILE_SIZE / 2,
+      };
+
+      if (!(box.right <= bombBox.left || box.left >= bombBox.right ||
+            box.bottom <= bombBox.top || box.top >= bombBox.bottom)) {
+        const bombTileX = Math.floor(bomb.x / TILE_SIZE);
+        const bombTileY = Math.floor(bomb.y / TILE_SIZE);
+        return { blocked: true, tileX: bombTileX, tileY: bombTileY };
+      }
+    }
+    return { blocked: false };
+  }
+
   checkWallCollision(box) {
     const minTileX = Math.floor(box.left / TILE_SIZE);
     const maxTileX = Math.floor((box.right - 1) / TILE_SIZE);
@@ -190,6 +209,12 @@ class Game {
         }
       }
     }
+
+    const bombCollision = this.checkBombCollision(box);
+    if (bombCollision.blocked) {
+      return bombCollision;
+    }
+
     return { blocked: false };
   }
 
@@ -207,8 +232,32 @@ class Game {
     };
   }
 
+  canEnterTile(tileX, tileY, ignorePlayerId = null) {
+    if (tileX < 0 || tileX >= MAP_WIDTH || tileY < 0 || tileY >= MAP_HEIGHT) {
+      return false;
+    }
+    if (!this.isWalkable(tileX, tileY)) {
+      return false;
+    }
+    for (const bomb of this.bombs) {
+      const bombTileX = Math.floor(bomb.x / TILE_SIZE);
+      const bombTileY = Math.floor(bomb.y / TILE_SIZE);
+      if (bombTileX === tileX && bombTileY === tileY) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  snapToTileCenter(player) {
+    const tileX = Math.floor(player.x / TILE_SIZE);
+    const tileY = Math.floor(player.y / TILE_SIZE);
+    player.x = tileX * TILE_SIZE + TILE_SIZE / 2;
+    player.y = tileY * TILE_SIZE + TILE_SIZE / 2;
+  }
+
   updatePlayers(dt) {
-    const playerSize = TILE_SIZE * 0.95;
+    const playerSize = TILE_SIZE;
 
     for (const player of this.players.values()) {
       if (!player.alive) continue;
@@ -235,52 +284,71 @@ class Game {
         player.x = tileCenter.x;
       }
 
-      let canMoveX = false;
-      let canMoveY = false;
-
       if (dx !== 0) {
         const newX = player.x + dx;
-        const testBox = this.getPlayerCollisionBox(newX, player.y);
-        const collision = this.checkWallCollision(testBox);
+        const targetTileX = dx > 0 ? currentTile.x + 1 : currentTile.x - 1;
+        
+        const distToCenter = Math.abs(newX - tileCenter.x);
+        const crossingBoundary = distToCenter > TILE_SIZE / 2;
 
-        if (!collision.blocked) {
-          canMoveX = true;
-          player.x = newX;
-        } else {
-          if (dx > 0) {
-            player.x = collision.tileX * TILE_SIZE - playerSize / 2;
+        if (crossingBoundary) {
+          if (this.canEnterTile(targetTileX, currentTile.y, player.id)) {
+            const targetCenter = this.getTileCenter(targetTileX, currentTile.y);
+            const distToTarget = Math.abs(newX - targetCenter.x);
+            
+            if (distToTarget <= TILE_SIZE / 2) {
+              player.x = newX;
+            } else {
+              if (dx > 0) {
+                player.x = (targetTileX) * TILE_SIZE - playerSize / 2;
+              } else {
+                player.x = (targetTileX + 1) * TILE_SIZE + playerSize / 2;
+              }
+            }
           } else {
-            player.x = (collision.tileX + 1) * TILE_SIZE + playerSize / 2;
+            if (dx > 0) {
+              player.x = (currentTile.x + 1) * TILE_SIZE - playerSize / 2;
+            } else {
+              player.x = currentTile.x * TILE_SIZE + playerSize / 2;
+            }
           }
+        } else {
+          player.x = newX;
         }
       }
 
       if (dy !== 0) {
         const newY = player.y + dy;
-        const testBox = this.getPlayerCollisionBox(player.x, newY);
-        const collision = this.checkWallCollision(testBox);
+        const targetTileY = dy > 0 ? currentTile.y + 1 : currentTile.y - 1;
+        
+        const distToCenter = Math.abs(newY - tileCenter.y);
+        const crossingBoundary = distToCenter > TILE_SIZE / 2;
 
-        if (!collision.blocked) {
-          canMoveY = true;
-          player.y = newY;
-        } else {
-          if (dy > 0) {
-            player.y = collision.tileY * TILE_SIZE - playerSize / 2;
+        if (crossingBoundary) {
+          const currentTileX = Math.floor(player.x / TILE_SIZE);
+          
+          if (this.canEnterTile(currentTileX, targetTileY, player.id)) {
+            const targetCenter = this.getTileCenter(currentTileX, targetTileY);
+            const distToTarget = Math.abs(newY - targetCenter.y);
+            
+            if (distToTarget <= TILE_SIZE / 2) {
+              player.y = newY;
+            } else {
+              if (dy > 0) {
+                player.y = targetTileY * TILE_SIZE - playerSize / 2;
+              } else {
+                player.y = (targetTileY + 1) * TILE_SIZE + playerSize / 2;
+              }
+            }
           } else {
-            player.y = (collision.tileY + 1) * TILE_SIZE + playerSize / 2;
+            if (dy > 0) {
+              player.y = (currentTile.y + 1) * TILE_SIZE - playerSize / 2;
+            } else {
+              player.y = currentTile.y * TILE_SIZE + playerSize / 2;
+            }
           }
-        }
-      }
-
-      if (dx !== 0 && dy === 0) {
-        const newTile = this.getCurrentTile(player);
-        if (newTile.x === currentTile.x && !canMoveX) {
-          player.y = tileCenter.y;
-        }
-      } else if (dy !== 0 && dx === 0) {
-        const newTile = this.getCurrentTile(player);
-        if (newTile.y === currentTile.y && !canMoveY) {
-          player.x = tileCenter.x;
+        } else {
+          player.y = newY;
         }
       }
 
